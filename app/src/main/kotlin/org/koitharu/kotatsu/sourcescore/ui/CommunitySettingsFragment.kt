@@ -19,9 +19,9 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.koitharu.kotatsu.discover.data.DiscoverDismissals
 import org.koitharu.kotatsu.BuildConfig
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.ui.BasePreferenceFragment
 import org.koitharu.kotatsu.core.ui.dialog.buildAlertDialog
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
@@ -50,6 +50,9 @@ class CommunitySettingsFragment : BasePreferenceFragment(R.string.community) {
 
 	@Inject
 	lateinit var database: CommunityDatabase
+
+	@Inject
+	lateinit var dismissals: DiscoverDismissals
 
 	@Inject
 	lateinit var syncScheduler: SourceScoreSyncWorker.Scheduler
@@ -117,14 +120,6 @@ class CommunitySettingsFragment : BasePreferenceFragment(R.string.community) {
 
 		findPreference<Preference>("intro")?.setOnPreferenceClickListener {
 			CommunityOnboardingDialog.show(parentFragmentManager)
-			true
-		}
-
-		findPreference<Preference>("sponsor")?.setOnPreferenceClickListener {
-			router.openExternalBrowser(
-				CommunityOnboardingDialog.SPONSOR_URL,
-				getString(R.string.community_sponsor),
-			)
 			true
 		}
 
@@ -318,6 +313,7 @@ class CommunitySettingsFragment : BasePreferenceFragment(R.string.community) {
 					// belonged to the previous one.
 					withContext(Dispatchers.Default) {
 						database.getSourceScoreDao().clear()
+						database.getUserRatingDao().clear()
 					}
 					syncScheduler.schedule()
 					Snackbar.make(
@@ -390,11 +386,13 @@ class CommunitySettingsFragment : BasePreferenceFragment(R.string.community) {
 			withContext(Dispatchers.Default) {
 				database.getSourceScoreDao().clear()
 				database.getSourceStatsDao().clear()
+				database.getUserRatingDao().clear()
+				// The server has just erased everything, passes included: nothing is left to send or to take back
+				dismissals.store.forgetServerState()
 			}
 			communitySettings.forget()
 			updateVisibility()
 			findPreference<SwitchPreferenceCompat>("enabled")?.isChecked = false
-			findPreference<SwitchPreferenceCompat>("telemetry")?.isChecked = false
 		}
 	}
 }
