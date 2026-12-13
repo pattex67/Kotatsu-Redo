@@ -86,6 +86,16 @@ android {
 		manifestPlaceholders = [appLinkHost: appLinkHost]
 		buildConfigField 'String', 'APP_LINK_HOST', "\"${appLinkHost}\""
 	}
+	signingConfigs {
+		// A fixed debug key: CI runners otherwise generate a fresh one on every build, so each
+		// new debug APK refused to install over the previous one ("App not installed").
+		debug {
+			storeFile file('debug.keystore')
+			storePassword 'android'
+			keyAlias 'androiddebugkey'
+			keyPassword 'android'
+		}
+	}
 	buildTypes {
 		debug {
 			applicationIdSuffix = '.debug'
